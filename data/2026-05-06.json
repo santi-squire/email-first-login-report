@@ -1,0 +1,298 @@
+{
+  "weekOf": "2026-05-06",
+  "weekNumber": 1,
+  "presenter": "Santiago Anaya",
+
+  "deck": {
+    "title": "Onboarding Team Sync",
+    "tagline": "Weekly review · ship updates, experiment health, and what's next."
+  },
+
+  "headlineFinding": {
+    "eyebrow": "Headline · First week post-deploy",
+    "kicker": "Flow B is catching its target population",
+    "stat": "33.5%",
+    "statSuffix": "of Flow B email checks",
+    "explanation": "matched a temporary-password account — invited barbers we want to catch before they hit Sign Up by mistake.",
+    "takeaway": "Without Flow B's email-first routing, this cohort would most likely have created accidental Indie accounts."
+  },
+
+  "experiment": {
+    "rollout": {
+      "startDate": "2026-04-30",
+      "completeDate": "2026-05-07",
+      "today": "2026-05-07",
+      "phases": [
+        { "day": 1, "date": "2026-04-30", "percent": 1,   "label": "Release started" },
+        { "day": 2, "date": "2026-05-01", "percent": 2,   "label": "" },
+        { "day": 3, "date": "2026-05-02", "percent": 5,   "label": "" },
+        { "day": 4, "date": "2026-05-03", "percent": 10,  "label": "" },
+        { "day": 5, "date": "2026-05-04", "percent": 20,  "label": "" },
+        { "day": 6, "date": "2026-05-06", "percent": 50,  "label": "" },
+        { "day": 7, "date": "2026-05-07", "percent": 100, "label": "Today · full traffic" }
+      ],
+      "interpretation": "Reached 100% rollout today. The data shown reflects the ramp window (April 30 → May 6) when most users were at ≤50% exposure. Statistical signal will strengthen over the coming days at full traffic."
+    }
+  },
+
+  "metrics": [
+    {
+      "id": "variant-balance",
+      "eyebrow": "Health check",
+      "title": "Variant balance — should be 50/50",
+      "definition": "How many distinct devices LaunchDarkly assigned to each variant. Measured via the LOGIN_EXPERIMENT_ASSIGNED event.",
+      "whyItMatters": "If the split is uneven, every downstream comparison between variants is biased.",
+      "currentRead": {
+        "data": "Snowflake (truth): 418 Flow A vs 244 Flow B → 63 / 37 split.\nLaunchDarkly: 426 vs 276 → 61 / 39.",
+        "meaning": "Both sources agree on the imbalance — about 13 percentage points off the expected 50 / 50.",
+        "conclusion": "⚠️ The Sample Ratio Mismatch is real. It doesn't invalidate the qualitative findings, but it biases raw count comparisons. Tristan and I are investigating the root cause this week."
+      }
+    },
+    {
+      "id": "email-check",
+      "eyebrow": "Flow B insight · the money signal",
+      "title": "Email check — who actually enters Flow B?",
+      "definition": "When a Flow B user types their email, the API responds with one of three results: returning user, invited barber with a temporary password, or a brand-new email. This slide shows the distribution.",
+      "whyItMatters": "This is the routing decision Flow B was built to make. A high temp_password share means we're catching invited barbers right before they would have hit Sign Up by mistake.",
+      "currentRead": {
+        "data": "33.5% temp_password (email)\n43.7% returning (email)\n14.1% new_user (email)\n~9% legacy username inputs",
+        "meaning": "One in three Flow B users is an invited barber whose shop owner already created their account. Without Flow B, that cohort would most likely have created duplicate accounts.",
+        "conclusion": "✅ Flow B is doing exactly what it was designed to do at the routing level. The 33.5% is the strongest positive signal in this week's data."
+      }
+    },
+    {
+      "id": "funnel",
+      "eyebrow": "Guardrail · overall_login_success_rate",
+      "title": "Login completion funnel by variant",
+      "definition": "How many distinct devices made it through each step of login: assigned → welcome viewed → login succeeded. Conversion rate is succeeded ÷ welcome.",
+      "whyItMatters": "Detects whether either flow breaks login for real users. This IS the overall_login_success_rate guardrail metric Tristan and I committed to in the Confluence Analytics Plan. Pre / post comparison vs the legacy flow lands next sync.",
+      "currentRead": {
+        "data": "Flow A: 418 assigned → 358 welcome → 210 succeeded. Welcome rate 85.6%, conversion 58.7%.\nFlow B: 244 assigned → 243 welcome → 164 succeeded. Welcome rate 99.6%, conversion 67.5%.",
+        "meaning": "Flow B's welcome rate is near 100% (the email-first sheet works), and login conversion is about 9 percentage points higher than Flow A (67.5% vs 58.7%).",
+        "conclusion": "✅ Email-first does NOT break login — it actually improves it within the experiment. The guardrail metric clears comfortably."
+      }
+    },
+    {
+      "id": "friction",
+      "eyebrow": "Guardrails · login_failed + forgot_password + login_abandoned",
+      "title": "Friction signals — where users struggle",
+      "definition": "Counts of three friction events per variant: failed login attempts (by reason), forgot-password taps (by sheet state), and screen abandonment (iOS only — Android skipped due to MVU lifecycle).",
+      "whyItMatters": "Surfaces UX problems that completion rates alone would miss — for instance, a spike in forgot-password from temp-password users would mean the invite email copy needs work.",
+      "currentRead": {
+        "data": "Login abandoned: Flow A 202 events (password step) · Flow B 180 events (123 password + 57 at the NEW email step).\nForgot password: Flow A 196 · Flow B 59.\nLogin failed: Flow A 0 · Flow B 14.",
+        "meaning": "Friction is broadly comparable across variants. Flow B introduces one new abandonment surface — the email step that doesn't exist in Flow A — and 57 events landed there. The Flow A absence in login_failed is a data quality issue, not a real zero (root-caused in caveats).",
+        "conclusion": "🟡 No major friction red flags. The new email step in Flow B is worth watching as volume grows. Login_failed asymmetry has a known root cause."
+      }
+    },
+    {
+      "id": "north-star",
+      "eyebrow": "North star · instrumentation gap, not null result",
+      "title": "Reading next week — here's why",
+      "definition": "The primary metric the experiment exists to move: ACCOUNT_CREATED events filtered to account_type='indie' AND came_from='signup_link', segmented by variant.",
+      "whyItMatters": "If indie signups via signup_link drop in Flow B vs Flow A — and vs the pre-experiment baseline — we shipped the right thing.",
+      "currentRead": {
+        "data": "Zero indie signups in either variant this week.\nClosest proxy (barber-type signups via the signup path):\nFlow A: 38 via signup_link.\nFlow B: 35 via email_not_found.",
+        "meaning": "Either the indie property isn't emitting on account creation (instrumentation gap), or organic indie volume was just low during this 7-day low-rollout window. We can't tell yet — the account_created table only has post-deploy history.",
+        "conclusion": "🚧 Don't read this as failure. QA validates the indie firing path next week and we pull a pre-experiment baseline. Real reading lands next sync."
+      }
+    }
+  ],
+
+  "perExposure": {
+    "eyebrow": "Counterintuitive · Early signal",
+    "title": "Per-exposure rates of barber signups via the signup path",
+    "subtitle": "Barber-type accounts created via the signup path in each variant. We can't know intent without user research — surfacing the per-device gap because it's the direction we'd want reversed.",
+    "flowA": {
+      "label": "Flow A · barber via signup_link path",
+      "rate": 9.1,
+      "rateLabel": "of Flow A devices created a barber account via signup",
+      "numerator": 38,
+      "denominator": 418,
+      "path": "User sees Sign Up button → taps it → signup form."
+    },
+    "flowB": {
+      "label": "Flow B · barber via email_not_found path",
+      "rate": 14.3,
+      "rateLabel": "of Flow B devices created a barber account via signup",
+      "numerator": 35,
+      "denominator": 244,
+      "path": "User types email → API returns not-found → auto-redirect to signup."
+    },
+    "honestTake": "We don't know intent — these could be legit new barbers OR existing barbers who didn't know they had an account. Surfacing this because per-device the rate is higher in Flow B; if the experiment is redirecting invited barbers to login, this number should drop in B, not rise. Worth understanding before declaring anything."
+  },
+
+  "variantBalance": {
+    "expected": { "flowA": 50, "flowB": 50 },
+    "launchDarkly": { "flowA": 426, "flowB": 276 },
+    "snowflake": { "flowA": 418, "flowB": 244, "unit": "distinct devices" }
+  },
+
+  "funnel": {
+    "steps": ["Assigned", "Welcome viewed", "Login succeeded"],
+    "flowA": [418, 358, 210],
+    "flowB": [244, 243, 164]
+  },
+
+  "northStarData": {
+    "categories": ["barber/signup_link", "barber/email_not_found", "shop/signup_link", "shop/email_not_found", "indie/signup_link"],
+    "flowA": [38, 0, 1, 0, 0],
+    "flowB": [0, 35, 0, 1, 0]
+  },
+
+  "emailCheck": {
+    "returning": { "email": 167, "username": 4 },
+    "temp_password": { "email": 128, "username": 3 },
+    "new_user": { "email": 54, "username": 26 },
+    "totals": {
+      "returning_pct": 43.7,
+      "temp_password_pct": 33.5,
+      "new_user_pct": 14.1,
+      "username_total_pct": 8.7
+    }
+  },
+
+  "friction": {
+    "events": ["Login attempt failed", "Forgot password", "Login abandoned"],
+    "flowA": [0, 196, 202],
+    "flowB": [14, 59, 180]
+  },
+
+  "caveats": [
+    {
+      "title": "Indie account_type · 0 indie signups in 7 days 🚧",
+      "detail": "Diagnostic query ran. In post-deploy window: 73 barber + 2 shop + 0 indie account_created events. Account_created table has no pre-deploy history so we can't tell yet if 0 indie is a property-emission bug or genuine low organic volume. QA validation of the indie creation path next week settles this.",
+      "fix": "QA validates the firing path next week. Pull pre-experiment baseline to know the typical indie share."
+    },
+    {
+      "title": "Login_failed asymmetry · CONFIRMED root cause ✅",
+      "detail": "Diagnostic query ran. App versions 3.16.4 through 3.22.0 emit the LEGACY login_failed event without the variant property (so they're filtered out). Only 3.23.0 carries variant — and even there, 100 events fire with variant null (Flow A path may not be threading variant correctly). Two issues, both identified.",
+      "fix": "Issue 1 (legacy versions) self-resolves as users update to 3.23.0+. Issue 2 (variant null in 3.23.0) needs a code audit on the Flow A failure handler."
+    },
+    {
+      "title": "Sample Ratio Mismatch (63/37 instead of 50/50) ⚠️",
+      "detail": "LD assigns 50/50; Snowflake observes 63/37. Confirmed source-of-truth deviation. Doesn't invalidate the headline read but biases raw count comparisons.",
+      "fix": "Tristan + Santi investigating this week. Suspects: bucketing logic, cached pre-experiment exposures, non-uniform LD evaluation."
+    },
+    {
+      "title": "Signup_link_tapped scope leak (3 Flow B devices) 🐛",
+      "detail": "Audit done: 5 stray events from 3 distinct iOS devices on app v3.23.0. Pattern is 'same device, 1-2 min apart' — Flow B's 'Join for free' button shares the firing site with Flow A's 'Sign up' link. No variant guard.",
+      "fix": "Quick code fix in the firing site: add a variant scope check or rename the Flow B event. iOS-only patch."
+    }
+  ],
+
+  "retrospective": {
+    "stats": {
+      "kickoffDate": "2026-03-25",
+      "decisionToShip": "2026-04-01",
+      "deployDate": "2026-04-30",
+      "fullRolloutDate": "2026-05-07",
+      "cells": [
+        { "value": "~30", "label": "Days · go-decision → first ship", "subtext": "Apr 1 → Apr 30 · 1% rollout" },
+        { "value": "50", "label": "Days · team formed → 100% rollout", "subtext": "18 Mar → 7 May" },
+        { "value": "2 × 9", "label": "Platforms × events · byte-for-byte parity", "subtext": "iOS + Android, single shared schema" }
+      ]
+    },
+    "context": "The Onboarding squad is a small-team experiment within Squire — built to ship fast and iterate. This first project is the proof.",
+    "wentWell": [
+      {
+        "title": "Cross-platform parity at the wire level 🔁",
+        "detail": "iOS and Android emit identical event names + property values byte-for-byte. One Snowflake query covers both."
+      },
+      {
+        "title": "Phased rollout managed risk 🛡️",
+        "detail": "1% → 50% over 6 days, 100% tomorrow. No production incidents during the ramp."
+      },
+      {
+        "title": "Analytics plan locked before code shipped 📋",
+        "detail": "Aligned with Tristan on north star + 9 events + threshold + caveats — guards against rationalizing post-hoc."
+      },
+      {
+        "title": "Snowflake unblock → actionable data same day ⚡",
+        "detail": "Went from 'waiting for access' to 'first headline finding' within a single working session."
+      }
+    ],
+    "slowedDown": [
+      {
+        "title": "Unknowns surfaced during QA, not before 🧪",
+        "detail": "Khem flagged username support; iOS auto sign-in wasn't tested → late fix.",
+        "learning": "Pre-QA spike to enumerate edge cases before implementation locks in."
+      },
+      {
+        "title": "Concurrent feature-flag tooling migration 🔀",
+        "detail": "LD → PostHog → GrowthBook in motion at the same time. Source-of-truth confusion.",
+        "learning": "Lock the analytics destination before instrumenting."
+      },
+      {
+        "title": "Cross-platform context switching 📱",
+        "detail": "iOS + Android both ramp-up territory. Ship work doubles when you're not the expert on either.",
+        "learning": "Future onboarding work moves to React Native — familiar territory."
+      },
+      {
+        "title": "Reporting team side project (Weekly Digest) 📊",
+        "detail": "Bugs from the Reporting team's Weekly Digest were eating dev time on this experiment.",
+        "learning": "Resolved: 1 day/week allocated to Digest; new dev from Artur's team handles new features going forward."
+      },
+      {
+        "title": "Access provisioning not pre-staged 🔑",
+        "detail": "Snowflake + flag service accesses surfaced AFTER ship, delaying the first analytics pull.",
+        "learning": "File access requests on day 1 of project."
+      }
+    ]
+  },
+
+  "commitmentDecisions": [
+    {
+      "id": "D1",
+      "text": "Phased Courses prototyping with Tristan — one course at a time, iterate with team",
+      "ask": "Starting next week. Flag if this conflicts with anything."
+    },
+    {
+      "id": "D2",
+      "text": "Build login flows (A and B) in the new RN app in parallel with Appointments team",
+      "ask": "Starting in 2 weeks. When the winner is decided, RN is ready to ship."
+    },
+    {
+      "id": "D3",
+      "text": "Coordinate Courses delivery with the RN launch (29 May)",
+      "ask": "Need clarity from Eric/Yurii: full feature parity, or onboarding-only first?"
+    }
+  ],
+
+  "commitmentFyi": [
+    "Investigate SRM root cause with Tristan — Snowflake confirms 63/37 device split",
+    "Ship the signup_link scope-leak fix (audit done — iOS-only patch, missing variant guard)",
+    "QA-validate that account_type='indie' is emitting on creation",
+    "Continue weekly analytics extraction — fresh data each Monday in this deck"
+  ],
+
+  "courses": {
+    "title": "Courses · the next chapter",
+    "context": "Indie onboarding restructured around course-based education. Already kicked off pre-experiment — paused during Tristan's vacation. Resuming this week.",
+    "figma": {
+      "name": "Soooooo Onboarding · Figma board",
+      "url": "https://www.figma.com/board/wwEiY53MIasNSEA4AfPkx2/Soooooo-Onboarding?node-id=388-7062"
+    },
+    "tools": [
+      { "name": "Claude Design", "note": "Anthropic · 2-pane chat + live canvas. Reads Figma to extract design system." },
+      { "name": "DESIGN.md", "note": "Open-sourced spec by Stitch · brand rules consumed by every compatible agent." },
+      { "name": "OpenPencil", "note": "MIT · reads .fig natively, MCP server, design-to-code as JSX/Tailwind." }
+    ],
+    "ourPlan": [
+      "Take Tristan's existing Figma as the starting point",
+      "Drive prototypes through Claude Design + DESIGN.md spec for brand consistency",
+      "Iterate one course at a time — validate, refine, then move to code",
+      "Coordinate timing with the RN launch so it lands as a unit"
+    ]
+  },
+
+  "tldr": {
+    "eyebrow": "First week post-deploy · key findings",
+    "kicker": "Yes — we have results.",
+    "highlights": [
+      { "icon": "✅", "text": "Flow B catches its target — 33.5% of email checks are invited barbers" },
+      { "icon": "✅", "text": "Flow B converts BETTER — 67.5% login completion vs 58.7% in Flow A" },
+      { "icon": "⚠️", "text": "Per-device, Flow B has more barber signups via the signup path (14.3% vs 9.1%) — direction we'd want reversed if the experiment is redirecting them to login" },
+      { "icon": "🔧", "text": "Real Sample Ratio Mismatch (63/37 instead of 50/50) — root cause in flight" }
+    ]
+  }
+}
